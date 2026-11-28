@@ -1,6 +1,6 @@
 // Service worker: permite abrir la app aunque la señal sea mala.
 // Cambiá la versión cada vez que publiques cambios.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const ARCHIVOS = [
   './', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest',
   'js/core.js', 'js/modules/facturas.js', 'js/modules/pedidos.js', 'js/modules/usuarios.js',

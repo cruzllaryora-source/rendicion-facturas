@@ -37,19 +37,100 @@ function navegar() {
   document.querySelectorAll("main > .modulo").forEach(s => s.hidden = s.id !== "m-" + mod);
   document.querySelectorAll("#modNav a").forEach(a => a.setAttribute("aria-current", a.dataset.mod === mod ? "page" : "false"));
   if (m && mod !== "inicio") m.mostrar(sub);
+  if (mod !== "inicio" && editando) salirEdicion(false);
+  cerrarMenu();
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", navegar);
 
+/* ---------- barra lateral: contraer (escritorio) y ☰ (celular) ---------- */
+const esCelu = () => matchMedia("(max-width:860px)").matches;
+if (store.get("sb-min") === "1") document.body.classList.add("sb-min");
+$("#collapseBtn").addEventListener("click", () => {
+  const min = document.body.classList.toggle("sb-min");
+  store.set("sb-min", min ? "1" : "0");
+});
+function abrirMenu() { document.body.classList.add("sb-open"); $("#scrim").hidden = false; $("#menuBtn").setAttribute("aria-expanded", "true"); }
+function cerrarMenu() { document.body.classList.remove("sb-open"); $("#scrim").hidden = true; $("#menuBtn").setAttribute("aria-expanded", "false"); }
+$("#menuBtn").addEventListener("click", () => document.body.classList.contains("sb-open") ? cerrarMenu() : abrirMenu());
+$("#scrim").addEventListener("click", cerrarMenu);
+document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarMenu(); });
+
+/* ---------- orden y módulos ocultos (preferencias del usuario) ---------- */
+const prefs = () => (estado.perfil && estado.perfil.prefs) || {};
+function ordenados(lista) {
+  const orden = prefs().orden || [];
+  const pos = id => { const i = orden.indexOf(id); return i < 0 ? 999 + MODULOS.findIndex(m => m.meta.id === id) : i; };
+  return lista.slice().sort((a, b) => pos(a.meta.id) - pos(b.meta.id));
+}
+const habilitados = () => ordenados(MODULOS.filter(m => m.meta.visible()));
+const aMostrar = () => { const ocultos = prefs().ocultos || []; return habilitados().filter(m => !ocultos.includes(m.meta.id)); };
+const badgeDe = m => m.meta.id === "facturas" && facturas.pendientesAdm() ? facturas.pendientesAdm() : 0;
+
 function renderShell() {
-  const visibles = MODULOS.filter(m => m.meta.visible());
-  $("#modNav").innerHTML = '<a href="#/inicio" data-mod="inicio">Inicio</a>' + visibles.map(m => '<a href="#/' + m.meta.id + '" data-mod="' + m.meta.id + '">' + esc(m.meta.titulo) + '</a>').join("");
-  $("#modCards").innerHTML = (visibles.length ? "" : '<div class="card empty">Todavía no tenés módulos habilitados. Pedile al administrador que te los active.</div>') + visibles.map(m => '<a class="modcard" href="#/' + m.meta.id + '"><span class="ico">' + m.meta.icono + '</span><span><strong>' + esc(m.meta.titulo) + '</strong><span class="muted">' + esc(m.meta.descripcion) + '</span></span>' +
-    (m.meta.id === "facturas" && facturas.pendientesAdm() ? '<span class="badge">' + facturas.pendientesAdm() + '</span>' : '') + '</a>').join("");
+  const lista = aMostrar();
+  $("#modNav").innerHTML = '<a class="sb-link" href="#/inicio" data-mod="inicio" title="Inicio"><span class="ico">🏠</span><span class="sb-text">Inicio</span></a>' +
+    lista.map(m => '<a class="sb-link" href="#/' + m.meta.id + '" data-mod="' + m.meta.id + '" title="' + esc(m.meta.titulo) + '"><span class="ico">' + m.meta.icono + '</span><span class="sb-text">' + esc(m.meta.titulo) + '</span>' +
+      (badgeDe(m) ? '<span class="badge">' + badgeDe(m) + '</span>' : '') + '</a>').join("");
+  if (!editando) renderTarjetas();
   const p = estado.perfil;
   $("#who").textContent = p ? nombreCompleto(p) + " · " + (ROLES[p.rol] || p.rol) + (p.rol === "operador" && p.local ? " · " + p.local : "") : "";
   $("#hola").textContent = p ? "Hola, " + (p.nombre || "") : "";
 }
+function renderTarjetas() {
+  const lista = aMostrar(), todos = habilitados();
+  $("#persBar").hidden = !todos.length;
+  $("#modCards").classList.remove("editando");
+  $("#modCards").innerHTML = !todos.length ? '<div class="card empty">Todavía no tenés módulos habilitados. Pedile al administrador que te los active.</div>' :
+    !lista.length ? '<div class="card empty">Ocultaste todos los módulos. Tocá “Personalizar” para volver a mostrarlos.</div>' :
+    lista.map(m => '<a class="modcard" href="#/' + m.meta.id + '"><span class="ico">' + m.meta.icono + '</span><span><strong>' + esc(m.meta.titulo) + '</strong><span class="muted">' + esc(m.meta.descripcion) + '</span></span>' +
+      (badgeDe(m) ? '<span class="badge">' + badgeDe(m) + '</span>' : '') + '</a>').join("");
+}
+
+/* ---------- personalizar Inicio: tildes + arrastrar como Trello ---------- */
+let editando = false, sortable = null;
+async function entrarEdicion() {
+  editando = true;
+  $("#persBar").hidden = true; $("#persEdit").hidden = false;
+  $("#inicioSub").textContent = "Arrastrá las tarjetas para ordenarlas y destildá las que no quieras ver.";
+  const ocultos = prefs().ocultos || [];
+  const cont = $("#modCards");
+  cont.classList.add("editando");
+  cont.innerHTML = habilitados().map(m => {
+    const oculto = ocultos.includes(m.meta.id);
+    return '<div class="modcard' + (oculto ? ' oculta' : '') + '" data-id="' + m.meta.id + '"><span class="ico">' + m.meta.icono + '</span><span><strong>' + esc(m.meta.titulo) + '</strong><span class="muted">' + esc(m.meta.descripcion) + '</span></span>' +
+      '<label class="tilde"><input type="checkbox"' + (oculto ? '' : ' checked') + '> Ver</label><span class="agarre" aria-hidden="true">⋮⋮</span></div>';
+  }).join("");
+  cont.querySelectorAll(".tilde input").forEach(i => i.addEventListener("change", e => e.target.closest(".modcard").classList.toggle("oculta", !e.target.checked)));
+  try {
+    const { default: Sortable } = await import("https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/modular/sortable.esm.js");
+    if (!editando) return;
+    sortable = Sortable.create(cont, { animation: 180, delay: 120, delayOnTouchOnly: true, filter: ".tilde", preventOnFilter: false, ghostClass: "sortable-ghost", chosenClass: "sortable-chosen" });
+  } catch (e) { toast("No se pudo activar el arrastre. Revisá la conexión."); }
+}
+function salirEdicion() {
+  editando = false;
+  if (sortable) { sortable.destroy(); sortable = null; }
+  $("#persBar").hidden = false; $("#persEdit").hidden = true;
+  $("#inicioSub").textContent = "Elegí con qué querés trabajar.";
+  renderShell();
+}
+async function guardarPrefs(nuevas) {
+  estado.perfil.prefs = nuevas;
+  const { error } = await sb.rpc("guardar_preferencias", { p: nuevas });
+  if (error) toast("No se pudo guardar en tu usuario; se va a ver así solo hasta que recargues.");
+}
+$("#persBtn").addEventListener("click", entrarEdicion);
+$("#persCancel").addEventListener("click", () => salirEdicion());
+$("#persSave").addEventListener("click", async () => {
+  const cards = [...$("#modCards").querySelectorAll(".modcard[data-id]")];
+  const nuevas = { ...prefs(), orden: cards.map(c => c.dataset.id), ocultos: cards.filter(c => !c.querySelector(".tilde input").checked).map(c => c.dataset.id) };
+  salirEdicion(); await guardarPrefs(nuevas); renderShell(); toast("Inicio guardado");
+});
+$("#persReset").addEventListener("click", async () => {
+  const nuevas = { ...prefs() }; delete nuevas.orden; delete nuevas.ocultos;
+  salirEdicion(); await guardarPrefs(nuevas); renderShell(); toast("Inicio restablecido");
+});
 
 /* ---------- datos compartidos (perfil y usuarios) ---------- */
 async function cargarPerfiles() {
@@ -92,6 +173,8 @@ async function entrar(session) {
 function salir() {
   Object.assign(estado, { userId: null, perfil: null, esAdmin: false, perfiles: [], names: {} });
   facturas.limpiar();
+  if (editando) { editando = false; if (sortable) { sortable.destroy(); sortable = null; } $("#persBar").hidden = false; $("#persEdit").hidden = true; }
+  cerrarMenu();
   if (canal) { sb.removeChannel(canal); canal = null; }
   $("#appView").hidden = true; $("#loginView").hidden = false; $("#l-pass").value = "";
 }
