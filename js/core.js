@@ -12,8 +12,18 @@ export const usuarioAEmail = u => { u = (u || "").trim(); return u.includes("@")
 export const LOCALES = ["RECTA","DONATO","DOCTA","RUTA 20","YRIGOYEN","LIBERTADOR","7 SOLES"];
 export const ROLES = { administrador: "Administrador", operador: "Operador" };
 
+// Módulos que se pueden habilitar por usuario (Usuarios es solo de administradores).
+// Al crear un módulo nuevo, agregarlo acá para que aparezca en la gestión de usuarios.
+export const MODULOS_ASIGNABLES = [
+  { id: "facturas", titulo: "Rendición de facturas" },
+  { id: "pedidos",  titulo: "Toma de pedidos" },
+];
+
 // Estado de la sesión, compartido por los módulos
 export const estado = { userId: null, perfil: null, esAdmin: false, perfiles: [], names: {} };
+
+// ¿El usuario actual puede entrar a este módulo? (administradores: siempre)
+export const puedeVer = id => estado.esAdmin || !!(estado.perfil && (estado.perfil.modulos || []).includes(id));
 export const nombreCompleto = p => p ? [p.nombre, p.apellido].filter(Boolean).join(" ") : "";
 
 export const $ = s => document.querySelector(s);
