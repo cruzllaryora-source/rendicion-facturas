@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Rendición de Facturas</title>
+<title>Gestión</title>
 <meta name="theme-color" content="#8c1c2b">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Facturas">
+<meta name="apple-mobile-web-app-title" content="Gestión">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
@@ -132,6 +132,32 @@ a{color:var(--accent)}
 dialog.foto{border:0;padding:10px;border-radius:12px;background:var(--surface);max-width:96vw;max-height:94vh}
 dialog.foto::backdrop{background:rgba(0,0,0,.6)}
 dialog.foto img{display:block;max-width:92vw;max-height:80vh;margin:0 auto 10px;border-radius:8px}
+/* estructura de módulos */
+.brand{text-decoration:none;color:inherit}
+#modNav{max-width:980px;margin:0 auto;padding:0 8px;display:flex;gap:2px;overflow-x:auto}
+#modNav a{color:var(--muted);font:600 15px var(--body);padding:12px 10px;border-bottom:3px solid transparent;text-decoration:none;white-space:nowrap}
+#modNav a[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent)}
+.subnav{display:flex;gap:2px;overflow-x:auto;margin:-6px -4px 16px;border-bottom:1px solid var(--line)}
+.subnav button{border:0;background:none;color:var(--muted);font:600 15px var(--body);padding:10px 10px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+.subnav button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.subnav .badge,.modcard .badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:12px;margin-left:4px;text-align:center}
+.modcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-top:14px}
+.modcard{display:flex;gap:14px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;text-decoration:none;color:inherit}
+.modcard:hover{border-color:var(--accent)}
+.modcard .ico{font-size:30px;line-height:1}
+.modcard strong{display:block;font:700 20px/1.1 var(--display);text-transform:uppercase;letter-spacing:.02em;margin-bottom:3px}
+.modcard .muted{font-size:14px}
+.modcard .badge{margin-left:auto}
+.pill.rol-admin{background:var(--accent-soft);color:var(--accent)}
+.pill.rol-op{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+tr.inactivo td:not(.acc){opacity:.55}
+td.acc{white-space:nowrap}
+dialog.form{border:0;padding:0;border-radius:12px;background:var(--surface);color:var(--ink);width:min(480px,94vw)}
+dialog.form::backdrop{background:rgba(0,0,0,.5)}
+dialog.form form{padding:18px;display:grid;gap:12px}
+dialog.form h3{margin:0;font:700 20px var(--display);text-transform:uppercase}
+.pwrow{display:flex;gap:8px}
+.pwrow input{flex:1}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
@@ -139,28 +165,21 @@ dialog.foto img{display:block;max-width:92vw;max-height:80vh;margin:0 auto 10px;
 
 <!-- ============ LOGIN ============ -->
 <div id="loginView" class="login" hidden>
-  <h1>Rendición de <span>facturas</span></h1>
-  <p class="sub" id="loginSub">Entrá con tu cuenta para cargar y ver facturas.</p>
+  <h1>Panel de <span>gestión</span></h1>
+  <p class="sub">Entrá con el usuario y la contraseña que te dio el administrador.</p>
   <div class="banner" id="cfgBanner" hidden>Falta configurar Supabase en <b>config.js</b> (ver README).</div>
   <form class="card" id="loginForm" novalidate>
-    <div id="nombreBox" hidden>
-      <label for="l-nombre">Tu nombre</label>
-      <input id="l-nombre" autocomplete="name" placeholder="Ej: Juan – encargado Recta">
-    </div>
     <div>
-      <label for="l-email">Email</label>
-      <input id="l-email" type="email" autocomplete="email" inputmode="email" required>
+      <label for="l-usuario">Usuario</label>
+      <input id="l-usuario" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
     </div>
     <div>
       <label for="l-pass">Contraseña</label>
-      <input id="l-pass" type="password" autocomplete="current-password" minlength="6" required>
+      <input id="l-pass" type="password" autocomplete="current-password" required>
     </div>
     <button class="btn" id="loginBtn" type="submit">Entrar</button>
     <div class="msg" id="loginMsg"></div>
-    <div class="actions" style="justify-content:space-between">
-      <button class="linkbtn" type="button" id="toggleMode">Crear cuenta nueva</button>
-      <button class="linkbtn" type="button" id="forgotBtn">Olvidé mi contraseña</button>
-    </div>
+    <p class="muted" style="margin:0;font-size:14px">¿No tenés usuario o te olvidaste la contraseña? Pedíselo al administrador.</p>
   </form>
 </div>
 
@@ -168,15 +187,10 @@ dialog.foto img{display:block;max-width:92vw;max-height:80vh;margin:0 auto 10px;
 <div id="appView" hidden>
 <header>
   <div class="top">
-    <h1>Rendición de <span>facturas</span></h1>
+    <h1><a class="brand" href="#/inicio">Panel de <span>gestión</span></a></h1>
     <div class="who"><span id="who"></span><button class="linkbtn" id="logoutBtn" type="button">Salir</button></div>
   </div>
-  <nav role="tablist" aria-label="Secciones">
-    <button role="tab" id="t-cargar" aria-selected="true" data-view="cargar">Cargar factura</button>
-    <button role="tab" id="t-adm" aria-selected="false" data-view="adm">Pendientes ADM <span class="badge" id="badgeAdm" hidden>0</span></button>
-    <button role="tab" id="t-rend" aria-selected="false" data-view="rend">Rendiciones</button>
-    <button role="tab" id="t-prov" aria-selected="false" data-view="prov">Configuración</button>
-  </nav>
+  <nav id="modNav" aria-label="Módulos"></nav>
 </header>
 <main>
   <div class="banner install" id="installBanner" hidden>
@@ -185,6 +199,22 @@ dialog.foto img{display:block;max-width:92vw;max-height:80vh;margin:0 auto 10px;
     <button class="linkbtn" id="installClose" type="button" aria-label="Cerrar">✕</button>
   </div>
   <div class="banner" id="status" hidden></div>
+
+  <!-- ============ INICIO ============ -->
+  <section class="modulo" id="m-inicio">
+    <h2 id="hola"></h2>
+    <p class="sub">Elegí con qué querés trabajar.</p>
+    <div class="modcards" id="modCards"></div>
+  </section>
+
+  <!-- ============ MÓDULO: RENDICIÓN DE FACTURAS ============ -->
+  <section class="modulo" id="m-facturas" hidden>
+  <nav class="subnav" role="tablist" aria-label="Secciones de facturas">
+    <button role="tab" aria-selected="true" data-view="cargar">Cargar factura</button>
+    <button role="tab" aria-selected="false" data-view="adm">Pendientes ADM <span class="badge" id="badgeAdm" hidden>0</span></button>
+    <button role="tab" aria-selected="false" data-view="rend">Rendiciones</button>
+    <button role="tab" aria-selected="false" data-view="prov">Proveedores ADM</button>
+  </nav>
 
   <!-- CARGAR -->
   <section id="v-cargar">
@@ -302,14 +332,59 @@ dialog.foto img{display:block;max-width:92vw;max-height:80vh;margin:0 auto 10px;
       </form>
       <p class="muted" id="provHint" style="margin:10px 0 0;font-size:14px"></p>
     </div>
-    <div id="peopleBox" hidden>
-      <h2 style="margin-top:26px">Personas que usan la app</h2>
-      <p class="sub">Cada persona aparece acá cuando crea su cuenta. Marcá quién es de ADM (ve y paga todo) y asigná el local de cada encargado (solo ve lo suyo).</p>
-      <div class="tablewrap" id="peopleTable"></div>
-    </div>
+  </section>
+  </section><!-- /m-facturas -->
+
+  <!-- ============ MÓDULO: USUARIOS (solo administradores) ============ -->
+  <section class="modulo" id="m-usuarios" hidden>
+    <h2>Usuarios</h2>
+    <p class="sub">Solo los administradores crean usuarios. <b>Administrador</b>: ve todo, paga facturas y gestiona usuarios. <b>Operador</b>: carga y ve solo lo suyo, en su local.</p>
+
+    <form class="card" id="u-form" novalidate autocomplete="off">
+      <h3 style="margin:0 0 12px;font:700 19px var(--display);text-transform:uppercase">Nuevo usuario</h3>
+      <div class="grid">
+        <div><label for="u-nombre">Nombre</label><input id="u-nombre" autocomplete="off"></div>
+        <div><label for="u-apellido">Apellido</label><input id="u-apellido" autocomplete="off"></div>
+        <div><label for="u-usuario">Usuario <small>(con esto entra; sin espacios)</small></label><input id="u-usuario" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="ej: juan.perez"></div>
+        <div><label for="u-pass">Contraseña <small>(mínimo 6)</small></label>
+          <div class="pwrow"><input id="u-pass" type="password" autocomplete="new-password"><button class="btn small ghost" type="button" id="u-ver">Ver</button><button class="btn small ghost" type="button" id="u-generar">Generar</button></div></div>
+        <div><label for="u-rol">Rol</label><select id="u-rol"></select></div>
+        <div id="u-localBox"><label for="u-local">Local</label><select id="u-local"></select></div>
+        <div class="full actions"><button class="btn" id="u-crear" type="submit">Crear usuario</button><span class="muted" id="u-msg"></span></div>
+      </div>
+    </form>
+
+    <h2 style="margin-top:26px">Usuarios <span class="muted" id="u-resumen" style="font:400 15px var(--body);text-transform:none"></span></h2>
+    <div class="tablewrap" id="u-tabla"></div>
   </section>
 </main>
 </div>
+
+<dialog class="form" id="editDialog">
+  <form id="e-form" novalidate>
+    <h3>Editar usuario</h3>
+    <input type="hidden" id="e-id">
+    <div class="muted">Usuario: <b id="e-usuario"></b></div>
+    <div><label for="e-nombre">Nombre</label><input id="e-nombre"></div>
+    <div><label for="e-apellido">Apellido</label><input id="e-apellido"></div>
+    <div><label for="e-rol">Rol</label><select id="e-rol"></select></div>
+    <div id="e-localBox"><label for="e-local">Local</label><select id="e-local"></select></div>
+    <div class="muted" id="e-msg" style="color:var(--bad)"></div>
+    <div class="actions" style="justify-content:flex-end"><button class="btn ghost" type="button" id="e-cancelar">Cancelar</button><button class="btn" type="submit">Guardar</button></div>
+  </form>
+</dialog>
+
+<dialog class="form" id="passDialog">
+  <form id="p-form" novalidate autocomplete="off">
+    <h3>Cambiar contraseña</h3>
+    <input type="hidden" id="p-id">
+    <div class="muted">Para: <b id="p-quien"></b></div>
+    <div><label for="p-pass">Nueva contraseña <small>(mínimo 6)</small></label>
+      <div class="pwrow"><input id="p-pass" type="password" autocomplete="new-password"><button class="btn small ghost" type="button" id="p-generar">Generar</button></div></div>
+    <div class="muted" id="p-msg" style="color:var(--bad)"></div>
+    <div class="actions" style="justify-content:flex-end"><button class="btn ghost" type="button" id="p-cancelar">Cancelar</button><button class="btn" type="submit" id="p-guardar">Cambiar</button></div>
+  </form>
+</dialog>
 
 <dialog class="foto" id="fotoDialog">
   <img id="fotoGrande" alt="Foto de la factura">

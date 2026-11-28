@@ -1,3 +1,34 @@
+# Panel de gestión — app para celular (PWA + Supabase)
+
+**App online:** https://cruzllaryora-source.github.io/rendicion-facturas/
+
+## Cómo está organizada
+
+- **Inicio**: tarjetas con los módulos disponibles para cada usuario.
+- **Módulo "Rendición de facturas"** (`js/modules/facturas.js`).
+- **Módulo "Usuarios"** (`js/modules/usuarios.js`, solo administradores).
+- Lo común (conexión, sesión, utilidades) está en `js/core.js`; el login y la navegación en `app.js`.
+
+### Usuarios y roles
+- **No hay registro libre**: los usuarios los crea un administrador desde el módulo Usuarios
+  (nombre, apellido, usuario, contraseña, rol y local). Se entra con **usuario + contraseña**.
+- **Administrador**: ve todo, paga facturas, gestiona usuarios y proveedores.
+- **Operador**: carga y ve solo lo suyo, en su local asignado.
+- El administrador puede **cambiar contraseñas**, **editar** y **desactivar** usuarios.
+- La creación de usuarios y el cambio de contraseñas pasan por la función segura
+  `supabase/functions/admin-usuarios` (usa la clave de servicio, que nunca llega a la página).
+- Base de datos: `supabase/schema.sql` + `supabase/migracion-01-usuarios.sql`.
+
+### Agregar un módulo nuevo
+1. Crear `js/modules/<nombre>.js` exportando `meta`, `init`, `mostrar` (y `render` si hace falta).
+2. Sumarlo a la lista `MODULOS` en `app.js`.
+3. Agregar su `<section class="modulo" id="m-<nombre>">` en `index.html`.
+4. Sumar el archivo a la lista de `sw.js` y subir la `VERSION`.
+
+---
+
+> Lo que sigue es la guía original de instalación.
+
 # Rendición de Facturas — app para celular (PWA + Supabase)
 
 Es la misma app que armaste en el chat (cargar factura, pendientes ADM, rendiciones, configuración),

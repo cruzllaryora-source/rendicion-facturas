@@ -1,7 +1,7 @@
 {
-  "name": "Rendición de Facturas",
-  "short_name": "Facturas",
-  "description": "Carga de facturas por local, pendientes de ADM y rendiciones.",
+  "name": "Panel de gestión",
+  "short_name": "Gestión",
+  "description": "Panel de gestión: rendición de facturas, usuarios y más módulos.",
   "lang": "es-AR",
   "start_url": "./",
   "scope": "./",

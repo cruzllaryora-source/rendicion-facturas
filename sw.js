@@ -1,8 +1,9 @@
 // Service worker: permite abrir la app aunque la señal sea mala.
 // Cambiá la versión cada vez que publiques cambios.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const ARCHIVOS = [
   './', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest',
+  'js/core.js', 'js/modules/facturas.js', 'js/modules/usuarios.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
 ];
 
