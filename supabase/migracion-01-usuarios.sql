@@ -3,6 +3,12 @@
 -- Ejecutar UNA vez en Supabase → SQL Editor, después de schema.sql.
 -- =====================================================================
 
+-- Permisos para la clave de servicio (la usan las funciones seguras)
+grant usage on schema public to service_role;
+grant all on public.profiles, public.facturas, public.proveedores_adm to service_role;
+grant usage, select on all sequences in schema public to service_role;
+grant execute on all functions in schema public to service_role;
+
 -- Nuevas columnas del perfil
 alter table public.profiles add column if not exists apellido text;
 alter table public.profiles add column if not exists usuario  text;
