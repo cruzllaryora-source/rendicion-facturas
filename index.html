@@ -131,7 +131,9 @@ dialog.foto img{display:block;max-width:92vw;max-height:80vh;margin:0 auto 10px;
 /* ===== barra lateral ===== */
 #sidebar{position:fixed;inset:0 auto 0 0;width:var(--sbw);background:var(--sb-bg);color:var(--sb-ink);display:flex;flex-direction:column;z-index:30;padding:calc(14px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom));transition:width .18s ease,transform .2s ease}
 .sb-head{display:flex;align-items:center;gap:8px;padding:2px 6px 16px}
-.sb-head .brand{flex:1;min-width:0}
+.sb-head .brand{flex:1;min-width:0;overflow:hidden}
+.sb-head .brand .sb-text{overflow:hidden;text-overflow:ellipsis}
+.topbar .brand{flex:1;min-width:0}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#fff;font:700 18px var(--display);white-space:nowrap}
 .brand .logo{flex:none;width:34px;height:34px;border-radius:10px;background:var(--sb-active);display:grid;place-items:center;font-size:18px}
 .iconbtn{border:0;background:transparent;color:inherit;width:38px;height:38px;border-radius:10px;cursor:pointer;font-size:20px;line-height:1;display:grid;place-items:center;flex:none}
@@ -205,6 +207,10 @@ dialog.form h3{margin:0;font:700 20px var(--display)}
 .checks input{width:auto;margin:0}
 .pwrow{display:flex;gap:8px}
 .pwrow input{flex:1}
+/* volver al menú */
+.volver{display:flex;width:fit-content;align-items:center;gap:6px;margin-bottom:14px;color:var(--accent);font-weight:700;text-decoration:none;padding:6px 12px 6px 8px;border-radius:10px;background:var(--accent-soft)}
+.volver:hover{filter:brightness(.97)}
+main > .volver{margin-left:max(0px, calc((100% - 1040px) / 2));margin-right:0}
 /* aviso de actualización */
 .updBtn{background:#f5b93c!important;color:#14294b!important;font-weight:700;animation:latido 1.6s ease-in-out infinite}
 @keyframes latido{0%,100%{box-shadow:0 0 0 0 rgba(245,185,60,.6)}50%{box-shadow:0 0 0 7px rgba(245,185,60,0)}}
@@ -263,6 +269,7 @@ dialog.form h3{margin:0;font:700 20px var(--display)}
     <button class="linkbtn" id="installClose" type="button" aria-label="Cerrar">✕</button>
   </div>
   <div class="banner" id="status" hidden></div>
+  <a class="volver" id="volver" href="#/inicio" hidden>← Volver al menú</a>
 
   <!-- ============ INICIO ============ -->
   <section class="modulo" id="m-inicio">
@@ -360,6 +367,7 @@ dialog.form h3{margin:0;font:700 20px var(--display)}
         </div>
         <div class="full actions">
           <button class="btn" id="saveBtn" type="submit">Guardar factura</button>
+          <button class="btn ghost" id="clearBtn" type="button">🧹 Limpiar</button>
           <span class="muted" id="formMsg"></span>
         </div>
       </div>

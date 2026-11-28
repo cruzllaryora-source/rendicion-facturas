@@ -35,6 +35,7 @@ function navegar() {
   const m = MODULOS.find(x => x.meta.id === mod);
   if (mod !== "inicio" && (!m || !m.meta.visible())) mod = "inicio";
   document.querySelectorAll("main > .modulo").forEach(s => s.hidden = s.id !== "m-" + mod);
+  $("#volver").hidden = mod === "inicio";
   document.querySelectorAll("#modNav a").forEach(a => a.setAttribute("aria-current", a.dataset.mod === mod ? "page" : "false"));
   if (m && mod !== "inicio") m.mostrar(sub);
   if (mod !== "inicio" && editando) salirEdicion(false);
