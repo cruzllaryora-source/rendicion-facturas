@@ -1,8 +1,8 @@
 // Módulo: Rendición de facturas
-import { sb, estado, $, esc, today, fmtD, norm, store, uid, toast, status, LOCALES } from "../core.js";
+import { sb, estado, $, esc, today, fmtD, norm, store, uid, toast, status, LOCALES, puedeVer } from "../core.js";
 
 export const meta = { id: "facturas", titulo: "Rendición de facturas", icono: "🧾",
-  descripcion: "Cargar facturas, pendientes de ADM y rendiciones por local.", visible: () => true };
+  descripcion: "Cargar facturas, pendientes de ADM y rendiciones por local.", visible: () => puedeVer("facturas") };
 
 const DIAS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
 const fmt=n=>"$"+Math.round(Number(n)||0).toLocaleString("es-AR");
