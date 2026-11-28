@@ -201,4 +201,37 @@ if (esIOS && !standalone && !store.get("rf-noinstalar")) {
 }
 $("#installBtn").addEventListener("click", async () => { if (!promptInstalar) return; promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null; $("#installBanner").hidden = true; });
 $("#installClose").addEventListener("click", () => { store.set("rf-noinstalar", "1"); $("#installBanner").hidden = true; });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
+/* ---------- actualizaciones: aviso + botón ⟳ ---------- */
+let swEsperando = null, actualizando = false;
+function hayActualizacion(sw) {
+  swEsperando = sw;
+  document.querySelectorAll(".updBtn").forEach(b => b.hidden = false);
+  $("#updBar").hidden = false;
+}
+function actualizar() {
+  if (!swEsperando) { location.reload(); return; }
+  actualizando = true;
+  document.querySelectorAll(".updBtn, #updNow").forEach(b => b.disabled = true);
+  $("#updText").textContent = "Actualizando…";
+  swEsperando.postMessage("actualizar");
+}
+document.querySelectorAll(".updBtn").forEach(b => b.addEventListener("click", actualizar));
+$("#updNow").addEventListener("click", actualizar);
+$("#updLater").addEventListener("click", () => { $("#updBar").hidden = true; });
+
+if ("serviceWorker" in navigator) {
+  let recargando = false;
+  // Solo recarga cuando el usuario tocó "Actualizar" (no en la primera instalación)
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (actualizando && !recargando) { recargando = true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js").then(reg => {
+    const vigilar = sw => sw.addEventListener("statechange", () => {
+      if (sw.state === "installed" && navigator.serviceWorker.controller) hayActualizacion(sw);
+    });
+    if (reg.waiting && navigator.serviceWorker.controller) hayActualizacion(reg.waiting);
+    if (reg.installing) vigilar(reg.installing);
+    reg.addEventListener("updatefound", () => vigilar(reg.installing));
+    const buscar = () => reg.update().catch(() => {});
+    setInterval(buscar, 5 * 60 * 1000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") buscar(); });
+  }).catch(() => {});
+}

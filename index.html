@@ -205,7 +205,13 @@ dialog.form h3{margin:0;font:700 20px var(--display)}
 .checks input{width:auto;margin:0}
 .pwrow{display:flex;gap:8px}
 .pwrow input{flex:1}
-@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+/* aviso de actualización */
+.updBtn{background:#f5b93c!important;color:#14294b!important;font-weight:700;animation:latido 1.6s ease-in-out infinite}
+@keyframes latido{0%,100%{box-shadow:0 0 0 0 rgba(245,185,60,.6)}50%{box-shadow:0 0 0 7px rgba(245,185,60,0)}}
+.updbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:12px;background:var(--sb-bg);color:#fff;padding:10px 12px 10px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(10,20,40,.35);max-width:94vw;flex-wrap:wrap}
+.updbar .upd-ico{font-size:20px}
+.updbar .linkbtn{color:#cfdcf2}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -235,10 +241,12 @@ dialog.form h3{margin:0;font:700 20px var(--display)}
 <header class="topbar">
   <button class="iconbtn" id="menuBtn" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">☰</button>
   <a class="brand" href="#/inicio"><span class="logo">◆</span>Panel de gestión</a>
+  <button class="iconbtn updBtn" type="button" title="Hay una actualización: tocá para actualizar" aria-label="Actualizar la app" hidden>⟳</button>
 </header>
 <aside id="sidebar" aria-label="Menú">
   <div class="sb-head">
     <a class="brand" href="#/inicio"><span class="logo">◆</span><span class="sb-text">Panel de gestión</span></a>
+    <button class="iconbtn updBtn" type="button" title="Hay una actualización: tocá para actualizar" aria-label="Actualizar la app" hidden>⟳</button>
     <button class="iconbtn" id="collapseBtn" type="button" aria-label="Contraer menú" title="Contraer / expandir menú">«</button>
   </div>
   <nav id="modNav" aria-label="Módulos"></nav>
@@ -468,6 +476,12 @@ dialog.form h3{margin:0;font:700 20px var(--display)}
   <div class="actions" style="justify-content:center"><button class="btn small" id="fotoCerrar" type="button">Cerrar</button></div>
 </dialog>
 <div class="toast" id="toast" role="status" hidden></div>
+<div class="updbar" id="updBar" role="status" hidden>
+  <span class="upd-ico">⟳</span>
+  <span id="updText">Hay una actualización de la app.</span>
+  <button class="btn small" id="updNow" type="button">Actualizar</button>
+  <button class="linkbtn" id="updLater" type="button">Después</button>
+</div>
 
 <script type="module" src="app.js"></script>
 </body>
