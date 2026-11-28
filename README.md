@@ -6,7 +6,11 @@
 
 - **Inicio**: tarjetas con los módulos disponibles para cada usuario.
 - **Módulo "Rendición de facturas"** (`js/modules/facturas.js`).
+- **Módulo "Toma de pedidos"** (`js/modules/pedidos.js`, en construcción).
 - **Módulo "Usuarios"** (`js/modules/usuarios.js`, solo administradores).
+- **Módulos por usuario**: el administrador elige a qué módulos entra cada operador
+  (columna `modulos` del perfil, controlada también por la base con `tiene_modulo()`).
+  Los administradores ven todos.
 - Lo común (conexión, sesión, utilidades) está en `js/core.js`; el login y la navegación en `app.js`.
 
 ### Usuarios y roles
@@ -17,11 +21,11 @@
 - El administrador puede **cambiar contraseñas**, **editar** y **desactivar** usuarios.
 - La creación de usuarios y el cambio de contraseñas pasan por la función segura
   `supabase/functions/admin-usuarios` (usa la clave de servicio, que nunca llega a la página).
-- Base de datos: `supabase/schema.sql` + `supabase/migracion-01-usuarios.sql`.
+- Base de datos: `supabase/schema.sql` + `supabase/migracion-01-usuarios.sql` + `supabase/migracion-02-modulos.sql`.
 
 ### Agregar un módulo nuevo
 1. Crear `js/modules/<nombre>.js` exportando `meta`, `init`, `mostrar` (y `render` si hace falta).
-2. Sumarlo a la lista `MODULOS` en `app.js`.
+2. Sumarlo a la lista `MODULOS` en `app.js` y a `MODULOS_ASIGNABLES` en `js/core.js`.
 3. Agregar su `<section class="modulo" id="m-<nombre>">` en `index.html`.
 4. Sumar el archivo a la lista de `sw.js` y subir la `VERSION`.
 

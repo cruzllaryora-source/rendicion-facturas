@@ -3,9 +3,10 @@
 // y agregarlo a la lista MODULOS de abajo + su <section id="m-<id>"> en index.html.
 import { sb, configurado, estado, $, esc, toast, status, store, usuarioAEmail, nombreCompleto, ROLES } from "./js/core.js";
 import * as facturas from "./js/modules/facturas.js";
+import * as pedidos from "./js/modules/pedidos.js";
 import * as usuarios from "./js/modules/usuarios.js";
 
-const MODULOS = [facturas, usuarios];
+const MODULOS = [facturas, pedidos, usuarios];
 
 /* ---------- login (solo usuario y contraseña; las cuentas las crea un administrador) ---------- */
 const loginMsg = (t, bad) => { const m = $("#loginMsg"); m.textContent = t; m.style.color = bad ? "var(--bad)" : "var(--ok)"; };
@@ -43,7 +44,7 @@ window.addEventListener("hashchange", navegar);
 function renderShell() {
   const visibles = MODULOS.filter(m => m.meta.visible());
   $("#modNav").innerHTML = '<a href="#/inicio" data-mod="inicio">Inicio</a>' + visibles.map(m => '<a href="#/' + m.meta.id + '" data-mod="' + m.meta.id + '">' + esc(m.meta.titulo) + '</a>').join("");
-  $("#modCards").innerHTML = visibles.map(m => '<a class="modcard" href="#/' + m.meta.id + '"><span class="ico">' + m.meta.icono + '</span><span><strong>' + esc(m.meta.titulo) + '</strong><span class="muted">' + esc(m.meta.descripcion) + '</span></span>' +
+  $("#modCards").innerHTML = (visibles.length ? "" : '<div class="card empty">Todavía no tenés módulos habilitados. Pedile al administrador que te los active.</div>') + visibles.map(m => '<a class="modcard" href="#/' + m.meta.id + '"><span class="ico">' + m.meta.icono + '</span><span><strong>' + esc(m.meta.titulo) + '</strong><span class="muted">' + esc(m.meta.descripcion) + '</span></span>' +
     (m.meta.id === "facturas" && facturas.pendientesAdm() ? '<span class="badge">' + facturas.pendientesAdm() + '</span>' : '') + '</a>').join("");
   const p = estado.perfil;
   $("#who").textContent = p ? nombreCompleto(p) + " · " + (ROLES[p.rol] || p.rol) + (p.rol === "operador" && p.local ? " · " + p.local : "") : "";
@@ -65,7 +66,7 @@ async function refrescarTodo() {
   catch (err) { console.error(err); status("No se pudo conectar con la base. Revisá la conexión."); return; }
   if (!estado.perfil.activo) { await sb.auth.signOut(); loginMsg("Tu usuario está desactivado. Hablá con el administrador.", true); return; }
   status("");
-  await facturas.refrescar();
+  if (facturas.meta.visible()) await facturas.refrescar(); else facturas.limpiar();
   if (estado.esAdmin) usuarios.render();
   renderShell(); navegar();
 }

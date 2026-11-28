@@ -156,6 +156,10 @@ dialog.form{border:0;padding:0;border-radius:12px;background:var(--surface);colo
 dialog.form::backdrop{background:rgba(0,0,0,.5)}
 dialog.form form{padding:18px;display:grid;gap:12px}
 dialog.form h3{margin:0;font:700 20px var(--display);text-transform:uppercase}
+.checks{display:flex;flex-wrap:wrap;gap:8px}
+.checks label{display:flex;gap:8px;align-items:center;font-weight:400;margin:0;border:1px solid var(--line);border-radius:8px;padding:9px 12px;background:var(--bg);cursor:pointer}
+.checks label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.checks input{width:auto;margin:0}
 .pwrow{display:flex;gap:8px}
 .pwrow input{flex:1}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
@@ -335,10 +339,17 @@ dialog.form h3{margin:0;font:700 20px var(--display);text-transform:uppercase}
   </section>
   </section><!-- /m-facturas -->
 
+  <!-- ============ MÓDULO: TOMA DE PEDIDOS (en construcción) ============ -->
+  <section class="modulo" id="m-pedidos" hidden>
+    <h2>Toma de pedidos</h2>
+    <p class="sub">Este módulo está en construcción.</p>
+    <div class="card empty">🛒 Acá vas a poder cargar y seguir pedidos. Lo vamos armando juntos.</div>
+  </section>
+
   <!-- ============ MÓDULO: USUARIOS (solo administradores) ============ -->
   <section class="modulo" id="m-usuarios" hidden>
     <h2>Usuarios</h2>
-    <p class="sub">Solo los administradores crean usuarios. <b>Administrador</b>: ve todo, paga facturas y gestiona usuarios. <b>Operador</b>: carga y ve solo lo suyo, en su local.</p>
+    <p class="sub">Solo los administradores crean usuarios. <b>Administrador</b>: ve todo, paga facturas y gestiona usuarios. <b>Operador</b>: carga y ve solo lo suyo, en su local, y solo entra a los módulos que le habilites.</p>
 
     <form class="card" id="u-form" novalidate autocomplete="off">
       <h3 style="margin:0 0 12px;font:700 19px var(--display);text-transform:uppercase">Nuevo usuario</h3>
@@ -350,6 +361,7 @@ dialog.form h3{margin:0;font:700 20px var(--display);text-transform:uppercase}
           <div class="pwrow"><input id="u-pass" type="password" autocomplete="new-password"><button class="btn small ghost" type="button" id="u-ver">Ver</button><button class="btn small ghost" type="button" id="u-generar">Generar</button></div></div>
         <div><label for="u-rol">Rol</label><select id="u-rol"></select></div>
         <div id="u-localBox"><label for="u-local">Local</label><select id="u-local"></select></div>
+        <div class="full" id="u-modBox"><label>Módulos habilitados</label><div class="checks" id="u-modulos"></div></div>
         <div class="full actions"><button class="btn" id="u-crear" type="submit">Crear usuario</button><span class="muted" id="u-msg"></span></div>
       </div>
     </form>
@@ -369,6 +381,7 @@ dialog.form h3{margin:0;font:700 20px var(--display);text-transform:uppercase}
     <div><label for="e-apellido">Apellido</label><input id="e-apellido"></div>
     <div><label for="e-rol">Rol</label><select id="e-rol"></select></div>
     <div id="e-localBox"><label for="e-local">Local</label><select id="e-local"></select></div>
+    <div id="e-modBox"><label>Módulos habilitados</label><div class="checks" id="e-modulos"></div></div>
     <div class="muted" id="e-msg" style="color:var(--bad)"></div>
     <div class="actions" style="justify-content:flex-end"><button class="btn ghost" type="button" id="e-cancelar">Cancelar</button><button class="btn" type="submit">Guardar</button></div>
   </form>
