@@ -57,7 +57,8 @@ export function init(){
 /* ---------- datos ---------- */
 const fromRow=r=>({id:r.id,_owner:r.owner,local:r.local,fecha:r.fecha,proveedor:r.proveedor||"",tipoComp:r.tipo_comp||"",nro:r.nro||"",
   monto:Number(r.monto),pago:r.pago,estado:r.estado,vence:r.vence,obs:r.obs||"",alertas:r.alertas||[],verificada:r.verificada,
-  lectura:r.lectura,fotoPath:r.foto_path,pagoFecha:r.pago_fecha,pagoMedio:r.pago_medio,pagoRef:r.pago_ref,creadoEn:r.creado_en});
+  lectura:r.lectura,fotoPath:r.foto_path,pagoFecha:r.pago_fecha,pagoMedio:r.pago_medio,pagoRef:r.pago_ref,creadoEn:r.creado_en,
+  borradoPedido:r.borrado_pedido_en||null,borradoPor:r.borrado_pedido_por||null,borradoMotivo:r.borrado_motivo||""});
 
 let cargando=null,pendiente=false;
 export async function refrescar(){
@@ -79,6 +80,19 @@ export async function refrescar(){
 }
 export function limpiar(){facturas=[];admRows=[];admList=[];loaded=false}
 export const pendientesAdm=()=>facturas.filter(f=>f.pago==="adm"&&f.estado!=="pagada").length;
+const paraRevisar=()=>facturas.filter(f=>f.alertas&&f.alertas.length).length;
+const pedidosBorrado=()=>facturas.filter(f=>f.borradoPedido).length;
+// Avisos del módulo para la barra lateral / Inicio.
+// Administrador: lo que tiene que resolver (pagar ADM, revisar, autorizar borrados).
+// Operador: sus gastos marcados para revisar y sus pedidos de borrado en espera.
+export function alertas(){
+  const adm=seesAll()?pendientesAdm():0, rev=paraRevisar(), bor=pedidosBorrado();
+  const partes=[];
+  if(adm)partes.push(adm+(adm===1?" a pagar por ADM":" a pagar por ADM"));
+  if(rev)partes.push(rev+" para revisar");
+  if(bor)partes.push(bor+(seesAll()?(bor===1?" pedido de borrado":" pedidos de borrado"):" borrado(s) esperando autorización"));
+  return {total:adm+rev+bor, texto:partes.join(" · ")};
+}
 
 export function render(){renderLast();renderAdm();renderRend();renderProv();applyLocalLock();checkDup();updatePago();
   $("#r-localBox").hidden=!seesAll()&&!!myLocal();
@@ -299,7 +313,7 @@ async function confirmarPago(e){
 function filtered(){
   const l=$("#r-local").value,d=$("#r-desde").value,h=$("#r-hasta").value,t=$("#r-tipo").value;
   return facturas.filter(f=>(!l||f.local===l)&&(!d||f.fecha>=d)&&(!h||f.fecha<=h)&&
-    (!t||(t==="caja"&&f.pago==="caja")||(t==="adm-pend"&&f.pago==="adm"&&f.estado!=="pagada")||(t==="adm-pag"&&f.pago==="adm"&&f.estado==="pagada")||(t==="alerta"&&f.alertas&&f.alertas.length)));
+    (!t||(t==="caja"&&f.pago==="caja")||(t==="adm-pend"&&f.pago==="adm"&&f.estado!=="pagada")||(t==="adm-pag"&&f.pago==="adm"&&f.estado==="pagada")||(t==="alerta"&&f.alertas&&f.alertas.length)||(t==="borrado"&&f.borradoPedido)));
 }
 function renderRend(){
   $("#rendSub").textContent=seesAll()?"Todo lo cargado por todos los locales, con filtros. Sirve para cruzar con los GASTOS de las planillas de caja.":"Lo que cargaste vos, con filtros.";
@@ -307,17 +321,81 @@ function renderRend(){
   const caja=rows.filter(f=>f.pago==="caja"),ap=rows.filter(f=>f.pago==="adm"&&f.estado!=="pagada"),ag=rows.filter(f=>f.pago==="adm"&&f.estado==="pagada");
   const S=a=>a.reduce((s,f)=>s+f.monto,0);
   const al=rows.filter(f=>f.alertas&&f.alertas.length);
-  $("#rendTiles").innerHTML='<div class="tile"><div class="k">Total facturas</div><div class="v">'+fmt(S(rows))+'</div></div><div class="tile"><div class="k">Pagado de caja</div><div class="v">'+fmt(S(caja))+'</div></div><div class="tile"><div class="k">ADM pendiente</div><div class="v">'+fmt(S(ap))+'</div></div><div class="tile"><div class="k">ADM pagado</div><div class="v">'+fmt(S(ag))+'</div></div><div class="tile'+(al.length?' alert':'')+'"><div class="k">Para revisar (⚠)</div><div class="v">'+al.length+'</div></div>';
+  const bor=rows.filter(f=>f.borradoPedido);
+  const rb=$("#badgeRend"), nRend=paraRevisar()+pedidosBorrado(); rb.hidden=!nRend; rb.textContent=nRend;
+  $("#rendTiles").innerHTML=(bor.length?'<div class="tile alert"><div class="k">Borrado pendiente (🗑)</div><div class="v">'+bor.length+'</div></div>':'')+'<div class="tile"><div class="k">Total facturas</div><div class="v">'+fmt(S(rows))+'</div></div><div class="tile"><div class="k">Pagado de caja</div><div class="v">'+fmt(S(caja))+'</div></div><div class="tile"><div class="k">ADM pendiente</div><div class="v">'+fmt(S(ap))+'</div></div><div class="tile"><div class="k">ADM pagado</div><div class="v">'+fmt(S(ag))+'</div></div><div class="tile'+(al.length?' alert':'')+'"><div class="k">Para revisar (⚠)</div><div class="v">'+al.length+'</div></div>';
   const locs=LOCALES.map(l=>{const r=rows.filter(f=>f.local===l);return{l,n:r.length,c:S(r.filter(f=>f.pago==="caja")),p:S(r.filter(f=>f.pago==="adm"&&f.estado!=="pagada")),g:S(r.filter(f=>f.pago==="adm"&&f.estado==="pagada"))}}).filter(x=>x.n);
   $("#rendByLocal").innerHTML=locs.length?'<table><thead><tr><th>Local</th><th class="num">Facturas</th><th class="num">De caja</th><th class="num">ADM pendiente</th><th class="num">ADM pagado</th></tr></thead><tbody>'+
     locs.map(x=>'<tr><td>'+x.l+'</td><td class="num">'+x.n+'</td><td class="num">'+fmt(x.c)+'</td><td class="num">'+fmt(x.p)+'</td><td class="num">'+fmt(x.g)+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">'+(loaded?'No hay facturas con estos filtros.':'Cargando…')+'</div>';
-  const canDel=seesAll();
-  $("#rendTable").innerHTML=rows.length?'<table><thead><tr><th>Fecha</th><th>Local</th><th>Proveedor</th><th>Comprobante</th><th class="num">Monto</th><th>Pago</th><th>Obs.</th>'+(canDel?'<th></th>':'')+'</tr></thead><tbody>'+
-    rows.map(f=>'<tr><td>'+fmtD(f.fecha)+'</td><td>'+esc(f.local)+(seesAll()&&estado.names[f._owner]?'<div class="muted" style="font-size:13px">'+who(f._owner)+'</div>':'')+'</td><td>'+esc(f.proveedor)+'</td><td>'+esc(f.tipoComp)+' '+esc(f.nro)+fotoLink(f)+'</td><td class="num">'+fmt(f.monto)+'</td><td>'+estadoPill(f)+(f.pagoMedio?'<div class="muted" style="font-size:13px">'+esc(f.pagoMedio)+(f.pagoRef?' '+esc(f.pagoRef):'')+'</div>':'')+'</td><td style="max-width:240px">'+obsHtml(f)+'</td>'+(canDel?'<td style="white-space:nowrap">'+(f.alertas&&f.alertas.length?'<button class="btn small ghost" data-ok="'+esc(f.id)+'" type="button" title="Ya la comparé con la foto">✓ Revisada</button><br>':'')+'<button class="del" data-del="'+esc(f.id)+'" type="button">Borrar</button></td>':'')+'</tr>').join("")+'</tbody></table>':'';
+  $("#rendTable").innerHTML=rows.length?'<table><thead><tr><th>Fecha</th><th>Local</th><th>Proveedor</th><th>Comprobante</th><th class="num">Monto</th><th>Pago</th><th>Obs.</th><th></th></tr></thead><tbody>'+
+    rows.map(f=>'<tr'+(f.borradoPedido?' class="pide-borrar"':'')+'><td>'+fmtD(f.fecha)+'</td><td>'+esc(f.local)+(seesAll()&&estado.names[f._owner]?'<div class="muted" style="font-size:13px">'+who(f._owner)+'</div>':'')+'</td><td>'+esc(f.proveedor)+'</td><td>'+esc(f.tipoComp)+' '+esc(f.nro)+fotoLink(f)+'</td><td class="num">'+fmt(f.monto)+'</td><td>'+estadoPill(f)+borradoPill(f)+(f.pagoMedio?'<div class="muted" style="font-size:13px">'+esc(f.pagoMedio)+(f.pagoRef?' '+esc(f.pagoRef):'')+'</div>':'')+'</td><td style="max-width:240px">'+obsHtml(f)+'</td><td class="acc-col">'+accionesFila(f)+'</td></tr>').join("")+'</tbody></table>':'';
+}
+function borradoPill(f){
+  if(!f.borradoPedido)return"";
+  const quien=estado.names[f.borradoPor]||"";
+  return '<div><span class="pill alerta" title="'+esc((quien?quien+": ":"")+(f.borradoMotivo||"sin motivo"))+'">🗑 Borrado pendiente</span></div>'+
+    (f.borradoMotivo?'<div class="muted" style="font-size:13px">Motivo: '+esc(f.borradoMotivo)+'</div>':'');
+}
+// Botones de cada fila según el rol
+function accionesFila(f){
+  const id=esc(f.id), b=[];
+  if(seesAll()){
+    if(f.borradoPedido){
+      b.push('<button class="btn small" data-aprobar="'+id+'" type="button">🗑 Aprobar borrado</button>');
+      b.push('<button class="btn small ghost" data-rechazar="'+id+'" type="button">Rechazar</button>');
+    }
+    if(f.alertas&&f.alertas.length)b.push('<button class="btn small ghost" data-ok="'+id+'" type="button" title="Ya la comparé con la foto">✓ Revisada</button>');
+    if(!f.borradoPedido)b.push('<button class="del" data-del="'+id+'" type="button">Borrar</button>');
+  }else if(f._owner===estado.userId){
+    b.push(f.borradoPedido
+      ?'<button class="btn small ghost" data-cancelarpedido="'+id+'" type="button">Cancelar pedido</button>'
+      :'<button class="del" data-pedir="'+id+'" type="button">Pedir borrado</button>');
+  }
+  return b.join("<br>");
 }
 let delArm=null;
 async function borrar(e){
-  const okId=e.target.getAttribute&&e.target.getAttribute("data-ok");
+  const t=e.target, attr=n=>t.getAttribute&&t.getAttribute(n);
+  // --- Operador: pedir borrado (con motivo) ---
+  if(attr("data-pedir")){
+    const tr=t.closest("tr"); if(tr.nextElementSibling&&tr.nextElementSibling.classList.contains("payrow"))return;
+    const r=document.createElement("tr"); r.className="payrow";
+    r.innerHTML='<td colspan="8"><div class="payform" style="grid-template-columns:1fr auto"><div><label>Motivo del borrado <small>(lo ve el administrador)</small></label><input class="motivo" placeholder="Ej: la cargué dos veces"></div><div class="actions"><button class="btn small" type="button" data-enviar="'+esc(attr("data-pedir"))+'">Pedir borrado</button><button class="btn small ghost" type="button" data-cancel="1">Cancelar</button></div></div></td>';
+    tr.after(r); r.querySelector(".motivo").focus(); return;
+  }
+  if(attr("data-cancel")){t.closest("tr").remove();return}
+  if(attr("data-enviar")){
+    const motivo=t.closest("tr").querySelector(".motivo").value.trim();
+    if(!motivo){toast("Escribí el motivo del borrado.");return}
+    t.disabled=true;
+    const {error}=await sb.rpc("pedir_borrado",{p_id:attr("data-enviar"),p_motivo:motivo,p_cancelar:false});
+    if(error){t.disabled=false;toast("No se pudo pedir el borrado.");return}
+    toast("Pedido enviado: queda pendiente hasta que un administrador lo autorice"); refrescar(); return;
+  }
+  if(attr("data-cancelarpedido")){
+    t.disabled=true;
+    const {error}=await sb.rpc("pedir_borrado",{p_id:attr("data-cancelarpedido"),p_motivo:null,p_cancelar:true});
+    if(error){t.disabled=false;toast("No se pudo cancelar el pedido.");return}
+    toast("Pedido de borrado cancelado"); refrescar(); return;
+  }
+  // --- Administrador: rechazar / aprobar pedido ---
+  if(attr("data-rechazar")){
+    t.disabled=true;
+    const {error}=await sb.from("facturas").update({borrado_pedido_en:null,borrado_pedido_por:null,borrado_motivo:null}).eq("id",attr("data-rechazar"));
+    if(error){t.disabled=false;toast("No se pudo rechazar.");return}
+    toast("Pedido de borrado rechazado: el gasto queda como estaba"); refrescar(); return;
+  }
+  if(attr("data-aprobar")){
+    const id=attr("data-aprobar");
+    if(delArm!==id){delArm=id;t.textContent="¿Seguro? Tocá de nuevo";setTimeout(()=>{if(delArm===id){delArm=null;renderRend()}},4000);return}
+    delArm=null; t.disabled=true;
+    const f=facturas.find(x=>x.id===id);
+    const {error}=await sb.from("facturas").delete().eq("id",id);
+    if(error){t.disabled=false;toast("No se pudo borrar.");return}
+    if(f&&f.fotoPath)await sb.storage.from("facturas").remove([f.fotoPath]);
+    toast("Borrado aprobado: el gasto se eliminó"); refrescar(); return;
+  }
+  const okId=attr("data-ok");
   if(okId){ // marcar como revisada: se quita el aviso y queda constancia en observaciones
     const f=facturas.find(x=>x.id===okId); if(!f)return;
     e.target.disabled=true;
