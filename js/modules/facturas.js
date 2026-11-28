@@ -36,7 +36,7 @@ export function init(){
   $("#f-nro").addEventListener("input",checkDup);
   ["#f-monto","#f-nro","#f-fecha"].forEach(x=>$(x).addEventListener("input",markDiffs));
   $("#form").addEventListener("submit",guardar);
-  $("#clearBtn").addEventListener("click",()=>{lectTurno++;leyendo=false;limpiarForm();$("#formMsg").textContent="";applyLocalLock();toast("Formulario limpio")});
+  document.querySelectorAll("#v-cargar .clearBtn").forEach(b=>b.addEventListener("click",()=>{lectTurno++;leyendo=false;limpiarForm();$("#formMsg").textContent="";applyLocalLock();toast("Formulario limpio")}));
   $("#f-foto").addEventListener("change",leerFoto);
 
   document.addEventListener("click",verFoto);
@@ -110,7 +110,7 @@ function checkDup(){
   if(f){d.hidden=false;d.textContent="Ojo: esta factura ya se cargó ("+f.local+", "+fmtD(f.fecha)+", "+fmt(f.monto)+"). Revisá que no esté duplicada."}else d.hidden=true;
 }
 function limpiarForm(){
-  ["#f-prov","#f-nro","#f-monto","#f-obs","#f-vence"].forEach(s=>$(s).value="");
+  ["#f-prov","#f-nro","#f-monto","#f-obs"].forEach(s=>$(s).value="");
   $("#f-foto").value=""; fotoBlob=null; document.querySelectorAll('input[name="pago"]').forEach(r=>r.checked=false);
   $("#admNote").hidden=true;$("#dupNote").hidden=true;lastSuggested=null;
   lectura=null;lectErr=null;clearLeido();$("#fotoPrev").style.backgroundImage="";$("#fotoPrev").textContent="Sin foto";$("#f-fecha").value=today();
@@ -125,6 +125,7 @@ async function guardar(e){
   const monto=parseMonto($("#f-monto").value); const pago=(document.querySelector('input[name="pago"]:checked')||{}).value;
   const falta=[]; if(!local)falta.push("local"); if(!fecha)falta.push("fecha"); if(!proveedor)falta.push("proveedor");
   if(!(monto>0))falta.push("monto"); if(!pago)falta.push("cómo se paga");
+  if(!$("#f-obs").value.trim())falta.push("observaciones");
   if(falta.length)return bad("Falta completar: "+falta.join(", ")+".");
   if(!fotoBlob)return bad("Falta la foto del comprobante. Sin foto no se puede guardar.");
   if(leyendo)return bad("Esperá a que termine de leer la foto.");
@@ -139,7 +140,7 @@ async function guardar(e){
     if(up.error)throw up.error;
     const obsUser=$("#f-obs").value.trim();
     const ins=await sb.from("facturas").insert({local,fecha,proveedor,tipo_comp:$("#f-tipo").value,nro:$("#f-nro").value.trim(),monto,
-      pago,estado:pago==="caja"?"pagada-caja":"pendiente",vence:$("#f-vence").value||null,
+      pago,estado:pago==="caja"?"pagada-caja":"pendiente",vence:null,
       obs:(alertas.length?"⚠ "+alertas.join(" · ")+(obsUser?" — ":""):"")+obsUser,
       alertas,verificada:leida,
       lectura:lectura?{proveedor:lectura.proveedor||null,tipoComp:lectura.tipoComp||null,nro:lectura.nro||null,fecha:lectura.fecha||null,total:lectura.total==null?null:lectura.total}:null,
@@ -163,7 +164,7 @@ async function comprimir(file,max=1600,calidad=.82){
   return new Promise(r=>c.toBlob(b=>r(b),"image/jpeg",calidad));
 }
 const aBase64=blob=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(",")[1]);fr.onerror=rej;fr.readAsDataURL(blob)});
-const fieldMap={proveedor:"#f-prov",tipoComp:"#f-tipo",nro:"#f-nro",fecha:"#f-fecha",total:"#f-monto",vence:"#f-vence"};
+const fieldMap={proveedor:"#f-prov",tipoComp:"#f-tipo",nro:"#f-nro",fecha:"#f-fecha",total:"#f-monto"};
 function setLect(cls,txt){const l=$("#lect");l.className="lect "+(cls||"");l.textContent=txt}
 function clearLeido(){["f-fecha","f-prov","f-tipo","f-nro","f-monto"].forEach(id=>{$("#l-"+id).hidden=true;$("#"+id).classList.remove("difiere")})}
 const digits=s=>(s||"").toString().replace(/\D/g,"");
