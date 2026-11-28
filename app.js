@@ -33,7 +33,8 @@ const myLocal=()=>perfil&&perfil.local||"";
 const views=["cargar","adm","rend","prov"];
 function show(v){if(!views.includes(v))v="cargar";
   views.forEach(x=>{$("#v-"+x).hidden=x!==v;document.querySelector('nav [data-view="'+x+'"]').setAttribute("aria-selected",x===v)});
-  if(location.hash!=="#"+v)history.replaceState(null,"","#"+v)}
+  // No tocar la dirección si trae datos de login (vuelta desde el email de Supabase)
+  if(location.hash!=="#"+v&&!/[=&]/.test(location.hash))history.replaceState(null,"","#"+v)}
 document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.view)));
 window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
 show(location.hash.slice(1)||"cargar");
@@ -57,7 +58,7 @@ $("#loginForm").addEventListener("submit",async e=>{
   const btn=$("#loginBtn"); btn.disabled=true;
   try{
     if(modo==="crear"){
-      const {data,error}=await sb.auth.signUp({email,password,options:{data:{nombre}}});
+      const {data,error}=await sb.auth.signUp({email,password,options:{data:{nombre},emailRedirectTo:location.origin+location.pathname}});
       if(error)throw error;
       if(!data.session)loginMsg("Cuenta creada. Revisá tu email para confirmarla y después entrá.");
     }else{
