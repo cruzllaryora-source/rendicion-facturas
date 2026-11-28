@@ -7,7 +7,8 @@ export const sb = configurado ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : 
 
 // Los usuarios entran con "usuario"; por dentro Supabase usa un email técnico.
 export const DOMINIO_USUARIOS = "usuarios.rendicion.local";
-export const usuarioAEmail = u => { u = (u || "").trim(); return u.includes("@") ? u : u.toLowerCase() + "@" + DOMINIO_USUARIOS; };
+// Sin distinguir mayúsculas/minúsculas ni espacios de más (ej: "Juan.Perez " = "juan.perez")
+export const usuarioAEmail = u => { u = (u || "").trim().toLowerCase().replace(/\s+/g, ""); return u.includes("@") ? u : u + "@" + DOMINIO_USUARIOS; };
 
 export const LOCALES = ["RECTA","DONATO","DOCTA","RUTA 20","YRIGOYEN","LIBERTADOR","7 SOLES"];
 export const ROLES = { administrador: "Administrador", operador: "Operador" };
