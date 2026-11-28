@@ -196,6 +196,19 @@ a.modcard:hover{border-color:var(--accent);box-shadow:0 6px 20px rgba(47,111,222
 .pill.rol-admin{background:var(--accent-soft);color:var(--accent)}
 .pill.rol-op{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
 tr.inactivo td:not(.acc){opacity:.55}
+tr.pide-borrar td{background:#fff4f2}
+@media (prefers-color-scheme: dark){tr.pide-borrar td{background:#2a1a1a}}
+td.acc-col{white-space:nowrap}
+td.acc-col .btn{margin-bottom:4px}
+/* alertas en la barra lateral */
+.sb-link .badge.alerta-n{background:#e5484d;color:#fff}
+.sb-link .ico{position:relative}
+.sb-link .bang{display:none;position:absolute;top:-6px;right:-8px;width:17px;height:17px;border-radius:50%;background:#e5484d;color:#fff;font:800 11px/17px var(--body);text-align:center;box-shadow:0 0 0 2px var(--sb-bg)}
+body.sb-min .sb-link.con-alerta .bang{display:block}
+#menuBtn{position:relative}
+#menuBtn .bang{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:#e5484d;color:#fff;font:800 11px/16px var(--body);text-align:center}
+.modcard .badge.alerta-n{background:#e5484d;color:#fff}
+.modcard .aviso-txt{display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--bad)}
 td.acc{white-space:nowrap}
 dialog.form{border:0;padding:0;border-radius:16px;background:var(--surface);color:var(--ink);width:min(480px,94vw)}
 dialog.form::backdrop{background:rgba(10,20,40,.5)}
@@ -245,7 +258,7 @@ main > .volver{margin-left:max(0px, calc((100% - 1040px) / 2));margin-right:0}
 <!-- ============ APP ============ -->
 <div id="appView" hidden>
 <header class="topbar">
-  <button class="iconbtn" id="menuBtn" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">☰</button>
+  <button class="iconbtn" id="menuBtn" type="button" aria-label="Abrir menú" aria-controls="sidebar" aria-expanded="false">☰<span class="bang" id="menuBang" hidden>!</span></button>
   <a class="brand" href="#/inicio"><span class="logo">◆</span>Panel de gestión</a>
   <button class="iconbtn updBtn" type="button" title="Hay una actualización: tocá para actualizar" aria-label="Actualizar la app" hidden>⟳</button>
 </header>
@@ -295,7 +308,7 @@ main > .volver{margin-left:max(0px, calc((100% - 1040px) / 2));margin-right:0}
   <nav class="subnav" role="tablist" aria-label="Secciones de facturas">
     <button role="tab" aria-selected="true" data-view="cargar">Cargar factura</button>
     <button role="tab" aria-selected="false" data-view="adm">Pendientes ADM <span class="badge" id="badgeAdm" hidden>0</span></button>
-    <button role="tab" aria-selected="false" data-view="rend">Rendiciones</button>
+    <button role="tab" aria-selected="false" data-view="rend">Rendiciones <span class="badge" id="badgeRend" hidden>0</span></button>
     <button role="tab" aria-selected="false" data-view="prov">Proveedores ADM</button>
   </nav>
 
@@ -397,7 +410,7 @@ main > .volver{margin-left:max(0px, calc((100% - 1040px) / 2));margin-right:0}
       <div id="r-localBox"><label for="r-local">Local</label><select id="r-local"><option value="">Todos</option><option>RECTA</option><option>DONATO</option><option>DOCTA</option><option>RUTA 20</option><option>YRIGOYEN</option><option>LIBERTADOR</option><option>7 SOLES</option></select></div>
       <div><label for="r-desde">Desde</label><input type="date" id="r-desde"></div>
       <div><label for="r-hasta">Hasta</label><input type="date" id="r-hasta"></div>
-      <div><label for="r-tipo">Pago</label><select id="r-tipo"><option value="">Todos</option><option value="caja">De caja</option><option value="adm-pend">ADM pendiente</option><option value="adm-pag">ADM pagada</option><option value="alerta">Para revisar (⚠)</option></select></div>
+      <div><label for="r-tipo">Pago</label><select id="r-tipo"><option value="">Todos</option><option value="caja">De caja</option><option value="adm-pend">ADM pendiente</option><option value="adm-pag">ADM pagada</option><option value="alerta">Para revisar (⚠)</option><option value="borrado">Borrado pendiente (🗑)</option></select></div>
     </div>
     <div class="tiles" id="rendTiles" style="margin-top:14px"></div>
     <div class="tablewrap" id="rendByLocal" style="margin-bottom:16px"></div>

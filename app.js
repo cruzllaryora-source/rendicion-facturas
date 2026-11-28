@@ -66,13 +66,19 @@ function ordenados(lista) {
 }
 const habilitados = () => ordenados(MODULOS.filter(m => m.meta.visible()));
 const aMostrar = () => { const ocultos = prefs().ocultos || []; return habilitados().filter(m => !ocultos.includes(m.meta.id)); };
-const badgeDe = m => m.meta.id === "facturas" && facturas.pendientesAdm() ? facturas.pendientesAdm() : 0;
+// Avisos de cada módulo (lo que hay que atender). Cada módulo puede exportar alertas() → {total, texto}
+const avisosDe = m => (typeof m.alertas === "function" && m.meta.visible()) ? m.alertas() : { total: 0, texto: "" };
+const badgeDe = m => avisosDe(m).total;
 
 function renderShell() {
   const lista = aMostrar();
   $("#modNav").innerHTML = '<a class="sb-link" href="#/inicio" data-mod="inicio" title="Inicio"><span class="ico">🏠</span><span class="sb-text">Inicio</span></a>' +
-    lista.map(m => '<a class="sb-link" href="#/' + m.meta.id + '" data-mod="' + m.meta.id + '" title="' + esc(m.meta.titulo) + '"><span class="ico">' + m.meta.icono + '</span><span class="sb-text">' + esc(m.meta.titulo) + '</span>' +
-      (badgeDe(m) ? '<span class="badge">' + badgeDe(m) + '</span>' : '') + '</a>').join("");
+    lista.map(m => {
+      const a = avisosDe(m), tit = m.meta.titulo + (a.total ? " — ⚠ " + a.texto : "");
+      return '<a class="sb-link' + (a.total ? ' con-alerta' : '') + '" href="#/' + m.meta.id + '" data-mod="' + m.meta.id + '" title="' + esc(tit) + '"><span class="ico">' + m.meta.icono + '<span class="bang">!</span></span><span class="sb-text">' + esc(m.meta.titulo) + '</span>' +
+        (a.total ? '<span class="badge alerta-n">' + a.total + '</span>' : '') + '</a>';
+    }).join("");
+  $("#menuBang").hidden = !lista.some(m => badgeDe(m) > 0);
   if (!editando) renderTarjetas();
   const p = estado.perfil;
   $("#who").textContent = p ? nombreCompleto(p) + " · " + (ROLES[p.rol] || p.rol) + (p.rol === "operador" && p.local ? " · " + p.local : "") : "";
@@ -84,8 +90,10 @@ function renderTarjetas() {
   $("#modCards").classList.remove("editando");
   $("#modCards").innerHTML = !todos.length ? '<div class="card empty">Todavía no tenés módulos habilitados. Pedile al administrador que te los active.</div>' :
     !lista.length ? '<div class="card empty">Ocultaste todos los módulos. Tocá “Personalizar” para volver a mostrarlos.</div>' :
-    lista.map(m => '<a class="modcard" href="#/' + m.meta.id + '"><span class="ico">' + m.meta.icono + '</span><span><strong>' + esc(m.meta.titulo) + '</strong><span class="muted">' + esc(m.meta.descripcion) + '</span></span>' +
-      (badgeDe(m) ? '<span class="badge">' + badgeDe(m) + '</span>' : '') + '</a>').join("");
+    lista.map(m => { const a = avisosDe(m);
+      return '<a class="modcard" href="#/' + m.meta.id + '"><span class="ico">' + m.meta.icono + '</span><span><strong>' + esc(m.meta.titulo) + '</strong><span class="muted">' + esc(m.meta.descripcion) + '</span>' +
+        (a.total ? '<span class="aviso-txt">⚠ ' + esc(a.texto) + '</span>' : '') + '</span>' +
+        (a.total ? '<span class="badge alerta-n" title="' + esc(a.texto) + '">' + a.total + '</span>' : '') + '</a>'; }).join("");
 }
 
 /* ---------- personalizar Inicio: tildes + arrastrar como Trello ---------- */
