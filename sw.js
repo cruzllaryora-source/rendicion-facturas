@@ -1,7 +1,7 @@
 // Service worker: permite abrir la app con mala señal y avisa cuando hay versión nueva.
 // IMPORTANTE: cambiá VERSION cada vez que publiques cambios; así los celulares
 // detectan la actualización y muestran el botón "⟳ Actualizar".
-const VERSION = 'v9';
+const VERSION = 'v10';
 const ARCHIVOS = [
   './', 'index.html', 'app.js', 'config.js', 'manifest.webmanifest',
   'js/core.js', 'js/modules/facturas.js', 'js/modules/pedidos.js', 'js/modules/usuarios.js',

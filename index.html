@@ -301,8 +301,13 @@ main > .volver{margin-left:max(0px, calc((100% - 1040px) / 2));margin-right:0}
 
   <!-- CARGAR -->
   <section id="v-cargar">
-    <h2>Cargar factura recibida</h2>
-    <p class="sub">Cada factura o remito que llega al local se carga acá, la pague la caja o la tenga que pagar ADM.</p>
+    <div class="inicio-head">
+      <div>
+        <h2>Cargar factura recibida</h2>
+        <p class="sub">Cada factura o remito que llega al local se carga acá, la pague la caja o la tenga que pagar ADM.</p>
+      </div>
+      <button class="btn ghost small clearBtn" type="button">🧹 Limpiar</button>
+    </div>
     <form class="card" id="form" novalidate>
       <div class="grid">
         <div class="full">
@@ -357,17 +362,13 @@ main > .volver{margin-left:max(0px, calc((100% - 1040px) / 2));margin-right:0}
           <div class="note adm" id="admNote" hidden></div>
           <div class="note dup" id="dupNote" hidden></div>
         </div>
-        <div>
-          <label for="f-vence">Vencimiento <small>(si tiene)</small></label>
-          <input type="date" id="f-vence">
-        </div>
         <div class="full">
-          <label for="f-obs">Observaciones <small>(opcional)</small></label>
-          <textarea id="f-obs" placeholder="Ej: faltaron 2 cajones, se pagó con el achique 3… (si algo no coincide con la foto, la app lo anota sola)"></textarea>
+          <label for="f-obs">Observaciones</label>
+          <textarea id="f-obs" required></textarea>
         </div>
         <div class="full actions">
           <button class="btn" id="saveBtn" type="submit">Guardar factura</button>
-          <button class="btn ghost" id="clearBtn" type="button">🧹 Limpiar</button>
+          <button class="btn ghost clearBtn" type="button">🧹 Limpiar</button>
           <span class="muted" id="formMsg"></span>
         </div>
       </div>
