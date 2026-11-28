@@ -77,6 +77,7 @@ async function crear(e) {
   if (datos.password.length < 6) return bad("La contraseña debe tener al menos 6 caracteres.");
   const modulos = leerModulos("#u-modulos");
   if (datos.rol === "operador" && !modulos.length) return bad("Habilitale al menos un módulo.");
+  if (datos.rol === "operador" && modulos.includes("facturas") && !datos.local) return bad("Elegí la sucursal: el operador carga facturas solo en su sucursal.");
   const btn = $("#u-crear"); btn.disabled = true; btn.textContent = "Creando…";
   try {
     const r = await llamarAdmin("crear", datos);
@@ -127,6 +128,7 @@ async function guardarEdicion(e) {
   if (rol === "operador") {
     cambios.modulos = leerModulos("#e-modulos");
     if (!cambios.modulos.length) { $("#e-msg").textContent = "Habilitale al menos un módulo."; return; }
+    if (cambios.modulos.includes("facturas") && !cambios.local) { $("#e-msg").textContent = "Elegí la sucursal: el operador carga facturas solo en su sucursal."; return; }
   }
   const { error } = await sb.from("profiles").update(cambios).eq("id", id);
   if (error) { $("#e-msg").textContent = "No se pudo guardar: " + error.message; return; }

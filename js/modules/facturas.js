@@ -36,6 +36,7 @@ export function init(){
   $("#f-nro").addEventListener("input",checkDup);
   ["#f-monto","#f-nro","#f-fecha"].forEach(x=>$(x).addEventListener("input",markDiffs));
   $("#form").addEventListener("submit",guardar);
+  $("#clearBtn").addEventListener("click",()=>{lectTurno++;leyendo=false;limpiarForm();$("#formMsg").textContent="";applyLocalLock();toast("Formulario limpio")});
   $("#f-foto").addEventListener("change",leerFoto);
 
   document.addEventListener("click",verFoto);
@@ -85,10 +86,13 @@ export function render(){renderLast();renderAdm();renderRend();renderProv();appl
 }
 
 /* ---------- formulario ---------- */
+// El operador siempre carga en la sucursal asignada a su usuario; solo el administrador elige.
 function applyLocalLock(){
   const l=myLocal(), sel=$("#f-local"), info=$("#localFijo");
-  if(l&&!seesAll()){sel.value=l;sel.disabled=true;info.hidden=false;info.textContent="Tu usuario está asignado a "+l+"."}
-  else{sel.disabled=false;info.hidden=true}
+  if(seesAll()){sel.disabled=false;info.hidden=true;return}
+  sel.value=l||""; sel.disabled=true; info.hidden=false;
+  info.textContent=l?"Sucursal asignada a tu usuario: "+l+".":"Tu usuario no tiene sucursal asignada. Pedile al administrador que te la asigne para poder cargar.";
+  info.style.color=l?"":"var(--bad)";
 }
 function admMatch(p){const n=norm(p);if(!n)return null;return admList.find(a=>{const x=norm(a);return x&&(n===x||n.includes(x)||(x.includes(n)&&n.length>=4))})||null}
 let lastSuggested=null;
@@ -115,28 +119,29 @@ function limpiarForm(){
 async function guardar(e){
   e.preventDefault();
   const msg=$("#formMsg"); msg.textContent=""; msg.style.color="";
-  const local=$("#f-local").value, fecha=$("#f-fecha").value, proveedor=$("#f-prov").value.trim();
+  const bad=t=>{msg.textContent=t;msg.style.color="var(--bad)"};
+  if(!seesAll()&&!myLocal())return bad("Tu usuario no tiene sucursal asignada. Pedile al administrador que te la asigne.");
+  const local=seesAll()?$("#f-local").value:myLocal(), fecha=$("#f-fecha").value, proveedor=$("#f-prov").value.trim();
   const monto=parseMonto($("#f-monto").value); const pago=(document.querySelector('input[name="pago"]:checked')||{}).value;
   const falta=[]; if(!local)falta.push("local"); if(!fecha)falta.push("fecha"); if(!proveedor)falta.push("proveedor");
   if(!(monto>0))falta.push("monto"); if(!pago)falta.push("cómo se paga");
-  const bad=t=>{msg.textContent=t;msg.style.color="var(--bad)"};
   if(falta.length)return bad("Falta completar: "+falta.join(", ")+".");
-  if(!fotoBlob)return bad("Falta la foto de la factura. Sin foto no se puede guardar.");
+  if(!fotoBlob)return bad("Falta la foto del comprobante. Sin foto no se puede guardar.");
   if(leyendo)return bad("Esperá a que termine de leer la foto.");
-  if(lectura&&!lectura.legible)return bad("La foto no se lee bien. Sacá otra antes de guardar.");
-  if(!lectura&&lectErr!=="sin-lector")return bad("La foto todavía no se pudo leer. Sacala de nuevo.");
-  const alertas=diffs().map(d=>d.txt); if(!lectura)alertas.push("Foto sin verificar: la app no pudo leerla, datos cargados a mano");
-  if(lectura&&lectura.legible&&lectura.proveedor&&norm(proveedor)&&!norm(lectura.proveedor).includes(norm(proveedor).split(" ")[0])&&!norm(proveedor).includes(norm(lectura.proveedor).split(" ")[0]))alertas.push("Proveedor cargado “"+proveedor+"” y la foto dice “"+lectura.proveedor+"”");
+  // Si la foto no se pudo leer, igual se guarda con la foto y queda marcada "para revisar"
+  const leida=!!(lectura&&lectura.legible);
+  const alertas=diffs().map(d=>d.txt); if(!leida)alertas.push("Foto sin verificar: cargada a mano, revisar con la foto");
+  if(leida&&lectura.proveedor&&norm(proveedor)&&!norm(lectura.proveedor).includes(norm(proveedor).split(" ")[0])&&!norm(proveedor).includes(norm(lectura.proveedor).split(" ")[0]))alertas.push("Proveedor cargado “"+proveedor+"” y la foto dice “"+lectura.proveedor+"”");
   const btn=$("#saveBtn"); btn.disabled=true; btn.textContent="Guardando…";
   try{
     const path=estado.userId+"/"+uid()+".jpg";
-    const up=await sb.storage.from("facturas").upload(path,fotoBlob,{contentType:"image/jpeg"});
+    const up=await sb.storage.from("facturas").upload(path,fotoBlob,{contentType:fotoBlob.type||"image/jpeg"});
     if(up.error)throw up.error;
     const obsUser=$("#f-obs").value.trim();
     const ins=await sb.from("facturas").insert({local,fecha,proveedor,tipo_comp:$("#f-tipo").value,nro:$("#f-nro").value.trim(),monto,
       pago,estado:pago==="caja"?"pagada-caja":"pendiente",vence:$("#f-vence").value||null,
       obs:(alertas.length?"⚠ "+alertas.join(" · ")+(obsUser?" — ":""):"")+obsUser,
-      alertas,verificada:!!(lectura&&lectura.legible),
+      alertas,verificada:leida,
       lectura:lectura?{proveedor:lectura.proveedor||null,tipoComp:lectura.tipoComp||null,nro:lectura.nro||null,fecha:lectura.fecha||null,total:lectura.total==null?null:lectura.total}:null,
       foto_path:path});
     if(ins.error)throw ins.error;
@@ -181,21 +186,23 @@ async function leerFoto(){
   const pv=$("#fotoPrev");
   if(!file){pv.style.backgroundImage="";pv.textContent="Sin foto";leyendo=false;setLect("","Sacá la foto y la app lee sola el número de factura y el monto.");return}
   leyendo=true; setLect("wait","Preparando la foto…");
-  const blob=await comprimir(file);
+  let blob=await comprimir(file);
   if(turno!==lectTurno)return;
-  if(!blob){leyendo=false;lectErr="foto";setLect("bad","No se pudo usar esa imagen. Sacá la foto de nuevo con la cámara.");return}
+  // Si el celular no deja achicarla (algunos formatos), se guarda la original igual
+  if(!blob&&/^image\//.test(file.type||"")&&file.size<15e6)blob=file;
+  if(!blob){leyendo=false;lectErr="foto";setLect("bad","Ese archivo no es una imagen que la app pueda usar. Sacá la foto con la cámara o elegí una imagen JPG/PNG.");return}
   fotoBlob=blob;
   try{pv.style.backgroundImage="url("+URL.createObjectURL(blob)+")";pv.textContent=""}catch(e){}
   setLect("wait","Leyendo la foto… (puede tardar unos segundos)");
   try{
-    const {data,error}=await sb.functions.invoke("leer-factura",{body:{image:await aBase64(blob),mediaType:"image/jpeg"}});
+    const {data,error}=await sb.functions.invoke("leer-factura",{body:{image:await aBase64(blob),mediaType:blob.type||"image/jpeg"}});
     if(turno!==lectTurno)return;
     if(error){const e2=new Error("fn");e2.status=error.context&&error.context.status;throw e2}
     lectura=data&&typeof data==="object"?data:{legible:false,motivo:"No se pudo interpretar la foto"};
     if(lectura.total!=null)lectura.total=Number(lectura.total);
     if(!lectura.legible||!lectura.nro||!(lectura.total>0)){
       lectura.legible=false;
-      setLect("bad","La foto no se lee bien"+(lectura.motivo?": "+lectura.motivo:"")+". Sacá otra foto, con la factura entera, derecha y con buena luz. Sin una foto legible no se puede guardar.");
+      setLect("bad","La app no pudo leer la foto"+(lectura.motivo?" ("+lectura.motivo+")":"")+". Podés sacar otra (entera, derecha, con buena luz) o completar los datos a mano: se guarda con la foto y queda “para revisar”.");
     }else{
       for(const k in fieldMap){const v=lectura[k];if(v==null||v==="")continue;const el=$(fieldMap[k]);
         if(k==="total")el.value=String(v).replace(".",",");else if(k==="tipoComp"){if([...el.options].some(o=>o.value===v))el.value=v}else el.value=v;
@@ -206,8 +213,11 @@ async function leerFoto(){
   }catch(e){
     if(turno!==lectTurno)return;
     lectura=null;
-    if(e&&e.status===429){lectErr="espera";setLect("bad","Se hicieron muchas lecturas seguidas. Esperá un minuto y volvé a elegir la foto.")}
-    else{lectErr="sin-lector";setLect("wait","Esta vez no se pudo leer la foto automáticamente. Completá los datos a mano: la factura queda marcada como “sin verificar”.")}
+    const manual=" Completá los datos a mano: se guarda con la foto y queda “para revisar”.";
+    if(e&&e.status===429){lectErr="espera";setLect("wait","Se hicieron muchas lecturas seguidas; probá de nuevo en un minuto."+manual)}
+    else if(e&&e.status===404){lectErr="sin-lector";setLect("wait","La lectura automática de fotos todavía no está activada."+manual)}
+    else if(!navigator.onLine){lectErr="sin-lector";setLect("wait","Sin conexión, no se pudo leer la foto."+manual)}
+    else{lectErr="sin-lector";setLect("wait","La lectura automática de fotos no está disponible (todavía no está activada)."+manual)}
   }finally{if(turno===lectTurno)leyendo=false}
   markDiffs();
 }
@@ -302,10 +312,20 @@ function renderRend(){
     locs.map(x=>'<tr><td>'+x.l+'</td><td class="num">'+x.n+'</td><td class="num">'+fmt(x.c)+'</td><td class="num">'+fmt(x.p)+'</td><td class="num">'+fmt(x.g)+'</td></tr>').join("")+'</tbody></table>':'<div class="empty">'+(loaded?'No hay facturas con estos filtros.':'Cargando…')+'</div>';
   const canDel=seesAll();
   $("#rendTable").innerHTML=rows.length?'<table><thead><tr><th>Fecha</th><th>Local</th><th>Proveedor</th><th>Comprobante</th><th class="num">Monto</th><th>Pago</th><th>Obs.</th>'+(canDel?'<th></th>':'')+'</tr></thead><tbody>'+
-    rows.map(f=>'<tr><td>'+fmtD(f.fecha)+'</td><td>'+esc(f.local)+(seesAll()&&estado.names[f._owner]?'<div class="muted" style="font-size:13px">'+who(f._owner)+'</div>':'')+'</td><td>'+esc(f.proveedor)+'</td><td>'+esc(f.tipoComp)+' '+esc(f.nro)+fotoLink(f)+'</td><td class="num">'+fmt(f.monto)+'</td><td>'+estadoPill(f)+(f.pagoMedio?'<div class="muted" style="font-size:13px">'+esc(f.pagoMedio)+(f.pagoRef?' '+esc(f.pagoRef):'')+'</div>':'')+'</td><td style="max-width:240px">'+obsHtml(f)+'</td>'+(canDel?'<td><button class="del" data-del="'+esc(f.id)+'" type="button">Borrar</button></td>':'')+'</tr>').join("")+'</tbody></table>':'';
+    rows.map(f=>'<tr><td>'+fmtD(f.fecha)+'</td><td>'+esc(f.local)+(seesAll()&&estado.names[f._owner]?'<div class="muted" style="font-size:13px">'+who(f._owner)+'</div>':'')+'</td><td>'+esc(f.proveedor)+'</td><td>'+esc(f.tipoComp)+' '+esc(f.nro)+fotoLink(f)+'</td><td class="num">'+fmt(f.monto)+'</td><td>'+estadoPill(f)+(f.pagoMedio?'<div class="muted" style="font-size:13px">'+esc(f.pagoMedio)+(f.pagoRef?' '+esc(f.pagoRef):'')+'</div>':'')+'</td><td style="max-width:240px">'+obsHtml(f)+'</td>'+(canDel?'<td style="white-space:nowrap">'+(f.alertas&&f.alertas.length?'<button class="btn small ghost" data-ok="'+esc(f.id)+'" type="button" title="Ya la comparé con la foto">✓ Revisada</button><br>':'')+'<button class="del" data-del="'+esc(f.id)+'" type="button">Borrar</button></td>':'')+'</tr>').join("")+'</tbody></table>':'';
 }
 let delArm=null;
 async function borrar(e){
+  const okId=e.target.getAttribute&&e.target.getAttribute("data-ok");
+  if(okId){ // marcar como revisada: se quita el aviso y queda constancia en observaciones
+    const f=facturas.find(x=>x.id===okId); if(!f)return;
+    e.target.disabled=true;
+    const nota="✓ Revisada por "+(estado.names[estado.userId]||"administrador")+" el "+fmtD(today())+" ("+f.alertas.join(" · ")+")";
+    const resto=(f.obs||"").replace(/^⚠[^—]*(— )?/,"").trim();
+    const {error}=await sb.from("facturas").update({alertas:[],verificada:true,obs:nota+(resto?" — "+resto:"")}).eq("id",okId);
+    if(error){e.target.disabled=false;toast("No se pudo marcar como revisada.");return}
+    toast("Marcada como revisada"); refrescar(); return;
+  }
   const id=e.target.getAttribute&&e.target.getAttribute("data-del"); if(!id)return;
   if(delArm!==id){delArm=id;e.target.textContent="¿Seguro? Tocá de nuevo";setTimeout(()=>{if(delArm===id){delArm=null;renderRend()}},4000);return}
   delArm=null;
